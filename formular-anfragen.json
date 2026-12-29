@@ -1,0 +1,88 @@
+{
+  "name": "Website: Formularanfragen",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "prime-anfrage",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "responseData": "noData",
+        "options": {}
+      },
+      "id": "6f0a1c52-3b1e-4a57-9d0c-1f2a7c3e5b01",
+      "name": "Anfrage von der Website",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "b2d7e6a4-58c3-4f19-8a6e-0c9d4e7f1a22"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Baut aus der Formularanfrage eine lesbare E-Mail\nconst a = $input.first().json.body;\nconst partner = a.formular === 'partner';\nconst felder = [\n  ['Name', a.name],\n  ['Unternehmen', a.unternehmen],\n  ['E-Mail', a.email],\n  ['Telefon', a.telefon],\n  ['Website', a.website],\n  ['Art des Unternehmens', a.art],\n  ['Leistungsbereich', a.bereich],\n];\nconst zeit = new Date(a.eingegangen).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'medium', timeStyle: 'short' });\nconst text = [\n  partner ? 'Neue Partneranfrage über die Website' : 'Neue Projektanfrage über die Website',\n  '',\n  ...felder.filter(([, wert]) => wert).map(([name, wert]) => name + ': ' + wert),\n  '',\n  'Nachricht:',\n  a.nachricht || '(keine)',\n  '',\n  'Eingegangen: ' + zeit + ' Uhr',\n  'Einfach auf diese E-Mail antworten, die Antwort geht an ' + a.email + '.',\n].join('\\n');\nreturn [{ json: {\n  betreff: (partner ? 'Partneranfrage: ' : 'Projektanfrage: ') + a.unternehmen,\n  antwortAn: a.email,\n  text,\n} }];"
+      },
+      "id": "6f0a1c52-3b1e-4a57-9d0c-1f2a7c3e5b02",
+      "name": "E-Mail vorbereiten",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "info@prime-solutions.info",
+        "toEmail": "info@prime-solutions.info",
+        "subject": "={{ $json.betreff }}",
+        "emailFormat": "text",
+        "text": "={{ $json.text }}",
+        "options": {
+          "appendAttribution": false,
+          "replyTo": "={{ $json.antwortAn }}"
+        }
+      },
+      "id": "6f0a1c52-3b1e-4a57-9d0c-1f2a7c3e5b03",
+      "name": "E-Mail an info@prime-solutions.info",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        480,
+        0
+      ],
+      "webhookId": "b2d7e6a4-58c3-4f19-8a6e-0c9d4e7f1a23"
+    }
+  ],
+  "connections": {
+    "Anfrage von der Website": {
+      "main": [
+        [
+          {
+            "node": "E-Mail vorbereiten",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "E-Mail vorbereiten": {
+      "main": [
+        [
+          {
+            "node": "E-Mail an info@prime-solutions.info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
